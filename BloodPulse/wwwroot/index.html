@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BloodPulse — Кызылорда</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://maps.api.2gis.ru/2.0/loader.js?pkg=full"></script>
+</head>
+<body class="role-volunteer">
+  <!-- Auth Gate Overlay (Вход + Регистрация волонтёра) -->
+  <div id="auth-overlay" class="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+            <path d="M14 2.5C14 2.5 6 11.1 6 17a8 8 0 0 0 16 0c0-5.9-8-14.5-8-14.5Z" fill="rgba(255,255,255,0.18)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9.5 17.5h2.2l1.4-3.4 2.1 5.6 1.5-2.2h1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="auth-title">BloodPulse</h1>
+          <p class="auth-subtitle">г. Кызылорда • Платформа донорства</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher: Вход vs Регистрация -->
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-mode="login">Вход</button>
+        <button type="button" class="auth-tab" data-auth-mode="register">Регистрация</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="login-form" class="form-stack">
+        <div class="field">
+          <label for="login-phone">Номер телефона</label>
+          <input id="login-phone" name="phone" type="tel" required value="+77771234567" placeholder="+77771234567" autocomplete="tel" />
+        </div>
+
+        <div class="field">
+          <label for="login-password">Пароль</label>
+          <input id="login-password" name="password" type="password" required placeholder="Ваш пароль (или demo / #doctor)" autocomplete="current-password" />
+        </div>
+
+        <div class="field" id="login-name-wrap">
+          <label for="login-display-name">От имени (для врача больницы — необязательно)</label>
+          <input id="login-display-name" name="displayName" type="text" placeholder="Например: д-р Сабитов (МОБ)" />
+        </div>
+
+        <div id="login-error" class="login-error hidden"></div>
+
+        <button type="submit" class="btn btn-primary btn-full">Войти</button>
+
+        <div class="auth-hints">
+          <button type="button" class="quick-cred-btn" data-quick-cred="volunteer">
+            Демо волонтёр: <span>+77771234567</span> / <code>demo</code>
+          </button>
+          <button type="button" class="quick-cred-btn" data-quick-cred="hospital">
+            Кабинет врача: <span>+77771234567</span> / <code>#doctor</code>
+          </button>
+        </div>
+      </form>
+
+      <!-- REGISTRATION FORM (ФИО, Адрес, Группа крови, Телефон, Пароль) -->
+      <form id="register-form" class="form-stack hidden">
+        <div class="field">
+          <label for="reg-fullname">ФИО</label>
+          <input id="reg-fullname" name="fullName" type="text" required placeholder="Например: Нурлан Сейткалиев" />
+        </div>
+
+        <div class="field">
+          <label for="reg-address">Адрес проживания (г. Кызылорда)</label>
+          <input id="reg-address" name="address" type="text" required placeholder="Например: мкр. Акмечеть, дом 15" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="reg-blood">Группа крови</label>
+            <select id="reg-blood" name="bloodGroup" required>
+              <option value="O-">O- (I Rh-)</option>
+              <option value="O+">O+ (I Rh+)</option>
+              <option value="A-">A- (II Rh-)</option>
+              <option value="A+" selected>A+ (II Rh+)</option>
+              <option value="B-">B- (III Rh-)</option>
+              <option value="B+">B+ (III Rh+)</option>
+              <option value="AB-">AB- (IV Rh-)</option>
+              <option value="AB+">AB+ (IV Rh+)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="reg-phone">Номер телефона</label>
+            <input id="reg-phone" name="phone" type="tel" required placeholder="+7 (701) 123-45-67" autocomplete="tel" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="reg-password">Придумайте пароль</label>
+          <input id="reg-password" name="password" type="password" minlength="3" required placeholder="Минимум 3 символа" autocomplete="new-password" />
+        </div>
+
+        <div id="register-error" class="login-error hidden"></div>
+
+        <button type="submit" class="btn btn-primary btn-full">Зарегистрироваться</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Minimal Sticky Header -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="20" height="20" fill="none">
+            <path d="M14 2.5C14 2.5 6 11.1 6 17a8 8 0 0 0 16 0c0-5.9-8-14.5-8-14.5Z" fill="rgba(255,255,255,0.18)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9.5 17.5h2.2l1.4-3.4 2.1 5.6 1.5-2.2h1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="brand-name">BloodPulse</span>
+        <span class="brand-city">Кызылорда</span>
+      </div>
+
+      <div class="user-session-bar">
+        <span class="session-text" id="session-display-name">Гость</span>
+        <button type="button" class="btn-link-subtle" id="logout-btn">Выйти</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Personal Notification Banner for Registered Volunteer (if matching blood is needed) -->
+    <div id="volunteer-alert-banner" class="alert-banner hidden"></div>
+
+    <!-- Clean 4-Card KPI Strip -->
+    <section class="stats-grid" aria-label="Статистика">
+      <article class="stat-card">
+        <div class="stat-value" id="stat-active">0</div>
+        <div class="stat-label">Активные заявки</div>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-value text-crimson" id="stat-critical">0</div>
+        <div class="stat-label">Экстренные</div>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-value" id="stat-ontheway">0</div>
+        <div class="stat-label">В пути</div>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-value" id="stat-eligible">0</div>
+        <div class="stat-label">Готовые доноры</div>
+      </article>
+    </section>
+
+    <!-- Doctor Announcement Panel (Visible when logged in as #doctor) -->
+    <section class="panel doctor-panel" id="hospital-form-panel">
+      <div class="doctor-panel-header">
+        <div>
+          <h2>Написать объявление о сборе крови</h2>
+          <p class="muted-sub" id="hospital-publish-as">После публикации система сразу покажет подходящих доноров из базы для отправки сообщения</p>
+        </div>
+      </div>
+
+      <form id="create-request-form" class="form-stack">
+        <div class="field-row-3">
+          <div class="field">
+            <label for="req-hospital">Больница</label>
+            <input id="req-hospital" name="hospitalName" type="text" required placeholder="Многопрофильная областная больница" />
+          </div>
+
+          <div class="field">
+            <label for="req-address">Короткий адрес (Кызылорда)</label>
+            <input id="req-address" name="hospitalAddress" type="text" required placeholder="пр. Абая, 65 • приёмный покой" />
+          </div>
+
+          <div class="field">
+            <label for="req-phone">Телефон врача</label>
+            <input id="req-phone" name="contactPhone" type="tel" required placeholder="+7 (7242) 23-54-10" />
+          </div>
+        </div>
+
+        <div class="field-row-4">
+          <div class="field">
+            <label for="req-blood">Группа крови</label>
+            <select id="req-blood" name="bloodGroup" required>
+              <option value="O-">O-</option>
+              <option value="O+">O+</option>
+              <option value="A-">A-</option>
+              <option value="A+" selected>A+</option>
+              <option value="B-">B-</option>
+              <option value="B+">B+</option>
+              <option value="AB-">AB-</option>
+              <option value="AB+">AB+</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="req-needed">Нужно доноров</label>
+            <input id="req-needed" name="neededDonors" type="number" min="1" max="50" value="2" required />
+          </div>
+
+          <div class="field">
+            <label for="req-urgency">Срочность</label>
+            <select id="req-urgency" name="urgency" required>
+              <option value="Critical">CRITICAL — Экстренно</option>
+              <option value="Urgent" selected>URGENT — Срочно</option>
+              <option value="Planned">PLANNED — Планово</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="req-announcement">Текст объявления врача</label>
+            <input id="req-announcement" name="announcement" type="text" placeholder="Например: Срочно для операции, вход с торца" />
+          </div>
+        </div>
+
+        <div class="form-footer-right">
+          <button type="submit" class="btn btn-dark">Опубликовать и оповестить базу</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Primary Section: Hospital Requests -->
+    <section class="requests-section">
+      <div class="section-header">
+        <h1>Заявки больниц</h1>
+
+        <div class="segmented-filters" id="urgency-filters" role="tablist">
+          <button class="seg-filter active" data-filter="all">Все</button>
+          <button class="seg-filter" data-filter="Critical">Экстренные</button>
+          <button class="seg-filter" data-filter="Open">Открытые</button>
+          <button class="seg-filter" data-filter="Fulfilled">Выполненные</button>
+        </div>
+      </div>
+
+      <div id="requests-list" class="requests-grid">
+        <div class="empty-state">Загрузка заявок...</div>
+      </div>
+    </section>
+
+    <!-- Persistent SQLite Donation History ("Когда сдал и какую кровь сдал") -->
+    <section class="panel history-section" id="donations-history-panel">
+      <div class="section-header compact-header">
+        <div>
+          <h2>История сдач крови (База данных SQLite)</h2>
+          <p class="muted-sub">Сохраняется постоянно: кто, когда сдал и какую группу крови сдал</p>
+        </div>
+        <div class="segmented-filters" id="history-filters">
+          <button type="button" class="seg-filter active" data-hfilter="all">Все сдачи</button>
+          <button type="button" class="seg-filter" data-hfilter="mine" id="history-mine-btn">Мои сдачи</button>
+        </div>
+      </div>
+
+      <div id="donation-history-list" class="history-list">
+        <div class="empty-state">Загрузка истории донаций...</div>
+      </div>
+    </section>
+
+    <!-- Calm 2GIS Map Section (Kyzylorda) -->
+    <section class="panel map-section" id="map-section">
+      <div class="section-header compact-header">
+        <h2>Карта больниц 2ГИС • Кызылорда</h2>
+        <div class="map-actions">
+          <button type="button" class="btn-link-subtle" id="map-reset-btn">Сбросить масштаб</button>
+          <a class="btn-link-subtle" href="https://2gis.kz/kyzylorda" target="_blank" rel="noopener noreferrer">2ГИС Кызылорда ↗</a>
+        </div>
+      </div>
+
+      <div id="kyzylorda-2gis-map" class="map-canvas" aria-label="Карта 2ГИС г. Кызылорда"></div>
+    </section>
+
+    <!-- Donor Registry & Quick Addition -->
+    <section class="panel donors-section" id="donors-panel">
+      <div class="donors-grid">
+        <div>
+          <h2>Добавить донора в базу</h2>
+          <p class="muted-sub">Допуск рассчитывается автоматически (≥ 60 дней после сдачи)</p>
+
+          <form id="create-donor-form" class="form-stack mt-16">
+            <div class="field">
+              <label for="donor-name">ФИО волонтёра</label>
+              <input id="donor-name" name="fullName" type="text" required placeholder="Алина Касымова" />
+            </div>
+
+            <div class="field">
+              <label for="donor-address">Адрес (г. Кызылорда)</label>
+              <input id="donor-address" name="address" type="text" required placeholder="мкр. Акмечеть, 12" />
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="donor-blood">Группа крови</label>
+                <select id="donor-blood" name="bloodGroup" required>
+                  <option value="O-">O-</option>
+                  <option value="O+">O+</option>
+                  <option value="A-">A-</option>
+                  <option value="A+">A+</option>
+                  <option value="B-">B-</option>
+                  <option value="B+">B+</option>
+                  <option value="AB-">AB-</option>
+                  <option value="AB+">AB+</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="donor-phone">Телефон</label>
+                <input id="donor-phone" name="phone" type="tel" required placeholder="+7 (701) 000-00-00" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="donor-last-date">Дата последней донации</label>
+              <input id="donor-last-date" name="lastDonationDate" type="date" required />
+            </div>
+
+            <button type="submit" class="btn btn-dark">Добавить в базу</button>
+          </form>
+        </div>
+
+        <div>
+          <div class="donors-list-header">
+            <h2>База волонтёров</h2>
+            <span class="muted-sub" id="donors-count">0</span>
+          </div>
+          <div id="donors-list" class="donors-list">
+            <div class="empty-state">Загрузка...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal 1: Volunteer Dispatch ("Я поеду") -->
+  <div id="volunteer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">Я поеду сдать кровь</h2>
+        <button type="button" class="icon-close" id="modal-close" aria-label="Закрыть">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M5 5l10 10M15 5 5 15"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="modal-request-summary" class="modal-summary"></div>
+
+      <form id="volunteer-dispatch-form" class="form-stack">
+        <input type="hidden" id="modal-request-id" />
+
+        <div class="field">
+          <label for="modal-donor-select">Волонтёр (совместимые и допущенные)</label>
+          <select id="modal-donor-select" required></select>
+          <div id="modal-matches-hint" class="field-hint"></div>
+        </div>
+
+        <div class="field">
+          <label>Время прибытия</label>
+          <div class="eta-options" id="eta-options">
+            <button type="button" class="eta-chip" data-eta="15">15 мин</button>
+            <button type="button" class="eta-chip active" data-eta="30">30 мин</button>
+            <button type="button" class="eta-chip" data-eta="45">45 мин</button>
+            <button type="button" class="eta-chip" data-eta="60">1 час</button>
+          </div>
+          <input type="hidden" id="modal-eta" value="30" />
+        </div>
+
+        <div class="field">
+          <label for="modal-note">Короткий комментарий (необязательно)</label>
+          <input id="modal-note" type="text" maxlength="90" placeholder="Например: Еду на такси" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-subtle" id="modal-cancel">Отмена</button>
+          <button type="submit" class="btn btn-primary" id="modal-submit">Подтвердить выезд</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Doctor Broadcast to Matched Donors in Database -->
+  <div id="broadcast-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="broadcast-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2 id="broadcast-title">Подходящие доноры в базе</h2>
+        <button type="button" class="icon-close" id="broadcast-close" aria-label="Закрыть">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M5 5l10 10M15 5 5 15"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="broadcast-summary" class="modal-summary"></div>
+      <div id="broadcast-recipients" class="broadcast-list"></div>
+
+      <div class="modal-actions mt-16">
+        <button type="button" class="btn btn-dark" id="broadcast-done">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

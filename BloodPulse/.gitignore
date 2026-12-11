@@ -1,0 +1,5 @@
+bin/
+obj/
+Data/*.db*
+.vs/
+*.user

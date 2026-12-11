@@ -1,0 +1,8 @@
+BloodPulse-Windows-x64/
+*.zip
+**/bin/
+**/obj/
+**/Data/*.db*
+.DS_Store
+.vs/
+*.user
